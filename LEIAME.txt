@@ -1,0 +1,71 @@
+Wine 11.21 com remendo para o Firecast (Fedora 45)
+==================================================
+
+O QUE É
+  Uma versão NÃO OFICIAL do Wine 11.21 com um remendo que faz emoji e outros
+  caracteres "de 4 bytes" (fora do plano básico do Unicode) aparecerem no
+  Firecast, em vez de dois quadradinhos. No Wine oficial esses caracteres saem
+  quebrados (bug https://bugs.winehq.org/show_bug.cgi?id=53929).
+  Os emoji aparecem em preto e branco (o Firecast desenha texto pelo GDI, que
+  não tem emoji colorido).
+
+  Atenção: a correção foi feita com ajuda de IA (Claude). Por isso ela NÃO
+  pode ser enviada ao projeto Wine (eles não aceitam código gerado por IA).
+  Não reporte problemas desta versão ao WineHQ.
+
+REQUISITOS
+  - Fedora 45, x86_64 (foi compilado contra as bibliotecas dele; em outras
+    versões/distros pode não funcionar).
+  - Pacotes (o instalador avisa se faltar):
+      sudo dnf install wine winetricks gdouros-symbola-fonts \
+        google-noto-emoji-fonts google-noto-sans-math-fonts \
+        google-noto-sans-symbols-2-fonts
+    O pacote "wine" do Fedora é só para trazer as dependências; o Firecast
+    usa o Wine desta pasta.
+
+COMO INSTALAR
+  Descompacte e rode:
+      unzip wine-firecast.zip
+      cd wine-firecast
+      ./instalar.sh
+
+  Ele:
+    1. copia o Wine para ~/.local/opt/wine-firecast
+    2. cria o prefixo ~/.local/share/wineprefixes/firecast (Windows 10,
+       vcrun2022, corefonts, fontes CJK/Unifont)
+    3. configura as fontes de reserva (fontlink.reg)
+    4. baixa e instala o Firecast 8.13
+    5. cria ~/.local/bin/firecast e o atalho "Firecast" no menu
+  Se o prefixo já tiver o Firecast, ele só atualiza o Wine e a configuração.
+
+  Ele não mexe no Wine do sistema nem em outros prefixos (Lutris etc.).
+
+DESINSTALAR
+  rm -rf ~/.local/opt/wine-firecast ~/.local/share/wineprefixes/firecast \
+         ~/.local/bin/firecast ~/.local/share/applications/firecast.desktop
+
+CÓDIGO-FONTE (LGPL)
+  O Wine é software livre sob a licença LGPL 2.1. Esta versão é:
+    - o código oficial wine-11.21.tar.xz
+      https://dl.winehq.org/wine/source/11.x/wine-11.21.tar.xz
+      sha256 5a40f593432d81fd3a1646db503f21ce42b8894d6d80c34c3a48b886edc54e3d
+    - mais o arquivo firecast-surrogates.patch (nesta pasta), que altera
+      dlls/win32u: dibdrv/graphics.c, font.c, freetype.c, ntgdi_private.h
+
+  Para compilar igual:
+      tar xf wine-11.21.tar.xz
+      cd wine-11.21 && patch -p1 < ../firecast-surrogates.patch && cd ..
+      mkdir build && cd build
+      ../wine-11.21/configure --prefix=$HOME/.local/opt/wine-firecast \
+          --enable-archs=i386,x86_64 --disable-tests --without-opencl
+      # com o binutils novo do Fedora 45, o wine-preloader precisa disto:
+      sed -i 's/-Wl,-Ttext=0x7d7d00000000/-Wl,-Ttext-segment=0x7d7d00000000/' Makefile
+      make -j$(nproc) && make install
+
+  Os binários deste pacote tiveram as informações de depuração removidas
+  (strip) e os arquivos de desenvolvimento (include, .a) retirados.
+
+LIMITAÇÕES
+  - Não passou pela bateria de testes do Wine; foi testado com o Firecast.
+    Use só para o Firecast (prefixo separado, como o instalador faz).
+  - Sem DXVK (usa o Direct3D do próprio Wine).
