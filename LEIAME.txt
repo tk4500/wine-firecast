@@ -33,7 +33,9 @@ COMO INSTALAR
     1. copia o Wine para ~/.local/opt/wine-firecast
     2. cria o prefixo ~/.local/share/wineprefixes/firecast (Windows 10,
        vcrun2022, corefonts, fontes CJK/Unifont)
-    3. configura as fontes de reserva (fontlink.reg)
+    3. configura as fontes de reserva (fontlink.reg; Noto Emoji primeiro)
+    3b. instala o DXVK 3.1.1 (Direct3D via Vulkan, deixa a mesa mais fluida)
+       e o comando "firecast-dxvk on|off|status" para ligar/desligar
     4. baixa e instala o Firecast 8.13
     5. cria ~/.local/bin/firecast e o atalho "Firecast" no menu
   Se o prefixo já tiver o Firecast, ele só atualiza o Wine e a configuração.
@@ -41,8 +43,9 @@ COMO INSTALAR
   Ele não mexe no Wine do sistema nem em outros prefixos (Lutris etc.).
 
 DESINSTALAR
-  rm -rf ~/.local/opt/wine-firecast ~/.local/share/wineprefixes/firecast \
-         ~/.local/bin/firecast ~/.local/share/applications/firecast.desktop
+  rm -rf ~/.local/opt/wine-firecast ~/.local/opt/wine-firecast-dxvk \
+         ~/.local/share/wineprefixes/firecast ~/.local/bin/firecast \
+         ~/.local/bin/firecast-dxvk ~/.local/share/applications/firecast.desktop
 
 CÓDIGO-FONTE (LGPL)
   O Wine é software livre sob a licença LGPL 2.1. Esta versão é:
@@ -68,4 +71,8 @@ CÓDIGO-FONTE (LGPL)
 LIMITAÇÕES
   - Não passou pela bateria de testes do Wine; foi testado com o Firecast.
     Use só para o Firecast (prefixo separado, como o instalador faz).
-  - Sem DXVK (usa o Direct3D do próprio Wine).
+  - DXVK precisa de placa de vídeo com driver Vulkan (Intel/AMD: Mesa, já vem
+    no Fedora; NVIDIA: driver proprietário). Se o Firecast abrir com tela
+    preta ou gráficos errados, rode:  firecast-dxvk off
+    DXVK (pasta dxvk/) é de https://github.com/doitsujin/dxvk, licença zlib
+    (dxvk/LICENSE).

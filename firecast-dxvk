@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Liga/desliga o DXVK (Direct3D via Vulkan) no prefixo do Firecast.
+# Uso: firecast-dxvk on | off | status      (reabra o Firecast depois)
+set -euo pipefail
+export WINEPREFIX="$HOME/.local/share/wineprefixes/firecast"
+W="$HOME/.local/opt/wine-firecast/bin"
+DXVK="$HOME/.local/opt/wine-firecast-dxvk"
+BAK="$WINEPREFIX/dll-wine-antes-dxvk"
+DLLS="d3d8 d3d9 d3d10core d3d11 dxgi"
+
+troca() { # origem64 origem32
+    for d in $DLLS; do
+        for par in "system32:$1" "syswow64:$2"; do
+            dir="$WINEPREFIX/drive_c/windows/${par%%:*}"; src="${par#*:}/$d.dll"
+            if [ -f "$src" ]; then
+                install -m644 "$src" "$dir/.$d.new" && mv -f "$dir/.$d.new" "$dir/$d.dll"
+            else
+                rm -f "$dir/$d.dll"   # não existia antes do DXVK: o Wine usa o builtin
+            fi
+        done
+    done
+}
+
+case "${1:-status}" in
+  on)
+    troca "$DXVK/x64" "$DXVK/x32"
+    for d in $DLLS; do "$W/wine" reg add 'HKCU\Software\Wine\DllOverrides' /v "$d" /d native /f >/dev/null 2>&1; done
+    echo "DXVK ligado. Feche e abra o Firecast." ;;
+  off)
+    troca "$BAK/system32" "$BAK/syswow64"
+    for d in $DLLS; do "$W/wine" reg delete 'HKCU\Software\Wine\DllOverrides' /v "$d" /f >/dev/null 2>&1 || true; done
+    echo "DXVK desligado (Direct3D do Wine). Feche e abra o Firecast." ;;
+  status)
+    if strings -el "$WINEPREFIX/drive_c/windows/system32/d3d11.dll" | grep -qi dxvk; then echo "DXVK: ligado"; else echo "DXVK: desligado"; fi ;;
+  *) echo "uso: firecast-dxvk on|off|status"; exit 1 ;;
+esac

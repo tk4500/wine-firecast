@@ -58,6 +58,27 @@ winetricks -q win10
 echo "==> Configurando fontes de reserva (emoji, símbolos, matemática, CJK, Unifont)"
 "$W/wine" regedit /S "$("$W/winepath" -w "$AQUI/fontlink.reg")"
 
+echo "==> DXVK 3.1.1 (Direct3D via Vulkan)"
+DXVK_DEST="$HOME/.local/opt/wine-firecast-dxvk"
+rm -rf "$DXVK_DEST"; cp -a "$AQUI/dxvk" "$DXVK_DEST"
+BAK="$WINEPREFIX/dll-wine-antes-dxvk"
+if [ ! -d "$BAK" ]; then
+    mkdir -p "$BAK/system32" "$BAK/syswow64"
+    for d in d3d8 d3d9 d3d10core d3d11 dxgi; do
+        for s in system32 syswow64; do
+            f="$WINEPREFIX/drive_c/windows/$s/$d.dll"
+            if [ -f "$f" ]; then cp -p "$f" "$BAK/$s/"; fi
+        done
+    done
+fi
+mkdir -p "$HOME/.local/bin"
+install -m755 "$AQUI/firecast-dxvk" "$HOME/.local/bin/firecast-dxvk"
+if ls /usr/share/vulkan/icd.d/*.json >/dev/null 2>&1; then
+    "$HOME/.local/bin/firecast-dxvk" on
+else
+    echo "    Nenhum driver Vulkan encontrado; DXVK fica desligado (use 'firecast-dxvk on' depois de instalar o driver)."
+fi
+
 if [ "$NOVO" = 1 ]; then
     echo "==> Baixando e instalando o Firecast"
     mkdir -p "$DL"
